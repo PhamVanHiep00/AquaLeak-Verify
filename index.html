@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaLeak Verify — Smart Water Monitoring</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-body: #0b1120;
+            --bg-card: #131c31;
+            --border-color: #23304d;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --accent-indigo: #6366f1;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container { max-width: 1440px; margin: 0 auto; }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 16px 24px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand { display: flex; align-items: center; gap: 14px; }
+
+        .brand-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+        }
+
+        .brand-title h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+        .brand-title span { font-size: 12px; color: var(--text-secondary); }
+
+        .header-actions { display: flex; align-items: center; gap: 12px; }
+
+        .status-pill {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 16px; border-radius: 999px;
+            font-size: 13px; font-weight: 600;
+            background: rgba(148, 163, 184, 0.1);
+            border: 1px solid var(--border-color);
+        }
+
+        .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-secondary); }
+
+        .status-pill.online {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: rgba(16, 185, 129, 0.4);
+            color: var(--accent-emerald);
+        }
+        .status-pill.online .dot {
+            background: var(--accent-emerald);
+            box-shadow: 0 0 10px var(--accent-emerald);
+            animation: pulse 1.8s infinite;
+        }
+
+        .status-pill.offline {
+            background: rgba(244, 63, 94, 0.12);
+            border-color: rgba(244, 63, 94, 0.4);
+            color: var(--accent-rose);
+        }
+        .status-pill.offline .dot { background: var(--accent-rose); }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.25); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        .btn-config {
+            background: #1e293b; color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 8px 14px; border-radius: 10px;
+            font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn-config:hover { background: #283548; }
+
+        /* ALERT BANNER */
+        .alert-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 10px;
+            background: rgba(244, 63, 94, 0.14);
+            border: 1px solid rgba(244, 63, 94, 0.45);
+            color: #fda4af;
+            padding: 12px 20px; border-radius: 12px;
+            margin-bottom: 20px; font-size: 14px; font-weight: 500;
+        }
+        .alert-bar.normal {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.25);
+            color: #6ee7b7;
+        }
+
+        /* GRID */
+        .grid-top {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 18px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+        .card:hover { border-color: #33466e; }
+
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .card-title {
+            font-size: 13px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.6px;
+            color: var(--text-secondary);
+        }
+
+        .pin-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px; padding: 2px 7px; border-radius: 6px;
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+        }
+
+        /* GAUGE SVG */
+        .gauge-wrapper { position: relative; width: 180px; height: 110px; margin: 0 auto; }
+        .gauge-svg { width: 100%; height: 100%; overflow: visible; }
+        .gauge-bg { fill: none; stroke: #1e293b; stroke-width: 14; stroke-linecap: round; }
+        .gauge-fill {
+            fill: none; stroke-width: 14; stroke-linecap: round;
+            stroke-dasharray: 251.2; stroke-dashoffset: 251.2;
+            transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.3s;
+        }
+        .gauge-center { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; }
+        .gauge-val { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 700; }
+        .gauge-unit { font-size: 12px; color: var(--text-secondary); margin-left: 2px; }
+        .gauge-limits {
+            display: flex; justify-content: space-between;
+            width: 165px; margin: 4px auto 0;
+            font-size: 11px; color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .col-3 { grid-column: span 3; }
+        .col-4 { grid-column: span 4; }
+        .col-6 { grid-column: span 6; }
+
+        @media (max-width: 1100px) {
+            .col-3, .col-4 { grid-column: span 6; }
+            .col-6 { grid-column: span 12; }
+        }
+        @media (max-width: 640px) {
+            .col-3, .col-4, .col-6 { grid-column: span 12; }
+        }
+
+        .chart-box { height: 175px; width: 100%; }
+
+        .control-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .control-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .control-row:first-child { padding-top: 0; }
+
+        .state-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px; font-weight: 700;
+            padding: 4px 12px; border-radius: 8px;
+            background: #1e293b; color: var(--text-secondary);
+        }
+        .state-badge.open {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-emerald);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+        .state-badge.closed {
+            background: rgba(244, 63, 94, 0.12);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.25);
+        }
+        .state-badge.warn {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        /* SWITCH */
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; inset: 0;
+            background-color: #27354f; transition: .3s;
+            border-radius: 30px; border: 1px solid #36486b;
+        }
+        .slider:before {
+            position: absolute; content: "";
+            height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: #cbd5e1; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.45);
+        }
+        input:checked + .slider:before { transform: translateX(24px); background-color: #fff; }
+
+        /* MODAL */
+        .modal-backdrop {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);
+            z-index: 100; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-backdrop.active { display: flex; }
+        .modal {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; width: 100%; max-width: 480px; padding: 24px;
+        }
+        .modal h2 { font-size: 18px; margin-bottom: 16px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 12px; border-radius: 8px;
+            border: 1px solid var(--border-color); background: #0b1120;
+            color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-size: 13px;
+        }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .btn-primary {
+            background: var(--accent-cyan); color: #0b1120;
+            font-weight: 700; border: none; padding: 10px 18px;
+            border-radius: 8px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- HEADER -->
+    <header class="header">
+        <div class="brand">
+            <div class="brand-icon">💧</div>
+            <div class="brand-title">
+                <h1>AquaLeak Verify</h1>
+                <span>Template ID: TMPL6GROcaFLw • Giám sát rò rỉ & điều khiển van</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div id="device-status" class="status-pill offline">
+                <span class="dot"></span>
+                <span id="status-text">Offline</span>
+            </div>
+            <button class="btn-config" onclick="openModal()">⚙️ Cấu hình Blynk</button>
+        </div>
+    </header>
+
+    <!-- ALERT MESSAGE (V7) -->
+    <div id="alert-banner" class="alert-bar normal">
+        <div>
+            <strong>Alert Message (V7):</strong> <span id="val-alertMsg">Hệ thống hoạt động bình thường</span>
+        </div>
+        <div style="font-size: 12px; opacity: 0.85;">
+            Cập nhật: <span id="last-update">--:--:--</span>
+        </div>
+    </div>
+
+    <div class="grid-top">
+        <!-- V0: flow_rate (0 - 30 l/min) -->
+        <div class="card col-3">
+            <div class="card-header">
+                <span class="card-title">Flow Rate</span>
+                <span class="pin-tag">V0</span>
+            </div>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 200 120">
+                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" />
+                    <path id="gauge-flow" class="gauge-fill" stroke="#10b981" d="M 20 100 A 80 80 0 0 1 180 100" />
+                </svg>
+                <div class="gauge-center">
+                    <span class="gauge-val" id="val-flow">0.00</span><span class="gauge-unit">l/min</span>
+                </div>
+            </div>
+            <div class="gauge-limits"><span>0</span><span>30</span></div>
+        </div>
+
+        <!-- V1: pressure (0 - 10 bar) -->
+        <div class="card col-3">
+            <div class="card-header">
+                <span class="card-title">Pressure</span>
+                <span class="pin-tag">V1</span>
+            </div>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 200 120">
+                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" />
+                    <path id="gauge-pressure" class="gauge-fill" stroke="#06b6d4" d="M 20 100 A 80 80 0 0 1 180 100" />
+                </svg>
+                <div class="gauge-center">
+                    <span class="gauge-val" id="val-pressure">0.0</span><span class="gauge-unit">bar</span>
+                </div>
+            </div>
+            <div class="gauge-limits"><span>0</span><span>10</span></div>
+        </div>
+
+        <!-- Chart 1 -->
+        <div class="card col-6">
+            <div class="card-header">
+                <span class="card-title">Biểu đồ Lưu lượng & Áp suất</span>
+                <span class="pin-tag">V0 & V1</span>
+            </div>
+            <div class="chart-box">
+                <canvas id="chartFlowPressure"></canvas>
+            </div>
+        </div>
+
+        <!-- V2: vibration_a (0 - 1023 RMS) -->
+        <div class="card col-3">
+            <div class="card-header">
+                <span class="card-title">Vibration A</span>
+                <span class="pin-tag">V2</span>
+            </div>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 200 120">
+                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" />
+                    <path id="gauge-vibA" class="gauge-fill" stroke="#f59e0b" d="M 20 100 A 80 80 0 0 1 180 100" />
+                </svg>
+                <div class="gauge-center">
+                    <span class="gauge-val" id="val-vibA">0</span><span class="gauge-unit">RMS</span>
+                </div>
+            </div>
+            <div class="gauge-limits"><span>0</span><span>1,023</span></div>
+        </div>
+
+        <!-- V3: vibration_b (0 - 1023 RMS) -->
+        <div class="card col-3">
+            <div class="card-header">
+                <span class="card-title">Vibration B</span>
+                <span class="pin-tag">V3</span>
+            </div>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 200 120">
+                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" />
+                    <path id="gauge-vibB" class="gauge-fill" stroke="#10b981" d="M 20 100 A 80 80 0 0 1 180 100" />
+                </svg>
+                <div class="gauge-center">
+                    <span class="gauge-val" id="val-vibB">0</span><span class="gauge-unit">RMS</span>
+                </div>
+            </div>
+            <div class="gauge-limits"><span>0</span><span>1,023</span></div>
+        </div>
+
+        <!-- Chart 2 -->
+        <div class="card col-6">
+            <div class="card-header">
+                <span class="card-title">Biểu đồ Độ rung đường ống A & B</span>
+                <span class="pin-tag">V2 & V3</span>
+            </div>
+            <div class="chart-box">
+                <canvas id="chartVibration"></canvas>
+            </div>
+        </div>
+
+        <!-- V5: confidence, V4: leak_status, V6: system_status -->
+        <div class="card col-4">
+            <div class="card-header">
+                <span class="card-title">Confidence & Trạng thái</span>
+                <span class="pin-tag">V4 • V5 • V6</span>
+            </div>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 200 120">
+                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" />
+                    <path id="gauge-confidence" class="gauge-fill" stroke="#6366f1" d="M 20 100 A 80 80 0 0 1 180 100" />
+                </svg>
+                <div class="gauge-center">
+                    <span class="gauge-val" id="val-confidence">0</span><span class="gauge-unit">%</span>
+                </div>
+            </div>
+            <div class="gauge-limits"><span>0%</span><span>100%</span></div>
+
+            <div style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+                <div class="control-row">
+                    <span style="font-size: 13px; color: var(--text-secondary);">Leak Status (V4)</span>
+                    <span id="val-leakStatus" class="state-badge">—</span>
+                </div>
+                <div class="control-row">
+                    <span style="font-size: 13px; color: var(--text-secondary);">System Status (V6)</span>
+                    <span id="val-sysStatus" class="state-badge">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- V8, V9, V11, V12: Valves -->
+        <div class="card col-4">
+            <div class="card-header">
+                <span class="card-title">Điều khiển & Trạng thái Van</span>
+                <span class="pin-tag">V8 • V9 • V11 • V12</span>
+            </div>
+
+            <div class="control-row">
+                <div>
+                    <div style="font-weight: 600; font-size: 14px;">Valve A Control (V8)</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Đóng/Mở van tuyến A</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="ctrl-valveA" onchange="sendControl('V8', this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="control-row">
+                <span style="font-size: 13px; color: var(--text-secondary);">Valve A State (V9)</span>
+                <span id="val-valveAState" class="state-badge closed">CLOSED</span>
+            </div>
+
+            <div class="control-row" style="margin-top: 8px;">
+                <div>
+                    <div style="font-weight: 600; font-size: 14px;">Valve B Control (V11)</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Đóng/Mở van tuyến B</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="ctrl-valveB" onchange="sendControl('V11', this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="control-row">
+                <span style="font-size: 13px; color: var(--text-secondary);">Valve B State (V12)</span>
+                <span id="val-valveBState" class="state-badge closed">CLOSED</span>
+            </div>
+        </div>
+
+        <!-- V10, V13, V14: Auto Shutoff & Pump -->
+        <div class="card col-4">
+            <div class="card-header">
+                <span class="card-title">Bơm & Bảo vệ tự động</span>
+                <span class="pin-tag">V10 • V13 • V14</span>
+            </div>
+
+            <div class="control-row">
+                <div>
+                    <div style="font-weight: 600; font-size: 14px;">Auto Shutoff (V10)</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Tự ngắt van khi phát hiện rò rỉ</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="ctrl-autoShutoff" onchange="sendControl('V10', this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="control-row" style="margin-top: 8px;">
+                <div>
+                    <div style="font-weight: 600; font-size: 14px;">Pump Control (V14)</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Bật/Tắt máy bơm cấp nước</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="ctrl-pump" onchange="sendControl('V14', this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="control-row">
+                <span style="font-size: 13px; color: var(--text-secondary);">Pump State (V13)</span>
+                <span id="val-pumpState" class="state-badge closed">CLOSED</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CẤU HÌNH BLYNK -->
+<div id="config-modal" class="modal-backdrop">
+    <div class="modal">
+        <h2>⚙️ Kết nối Blynk Cloud</h2>
+        <div class="form-group">
+            <label>Blynk Server Region</label>
+            <select id="cfg-server">
+                <option value="sgp1.blynk.cloud">sgp1.blynk.cloud (Singapore - Châu Á)</option>
+                <option value="fra1.blynk.cloud">fra1.blynk.cloud (Frankfurt - Châu Âu)</option>
+                <option value="ny3.blynk.cloud">ny3.blynk.cloud (New York - Mỹ)</option>
+                <option value="lon1.blynk.cloud">lon1.blynk.cloud (London)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Device AuthToken (Bắt đầu bằng onJj2FYF...)</label>
+            <input type="text" id="cfg-token" placeholder="Dán toàn bộ AuthToken của bạn vào đây">
+        </div>
+        <div class="form-group">
+            <label>Chu kỳ làm mới dữ liệu (giây)</label>
+            <input type="number" id="cfg-interval" value="2" min="1" max="60">
+        </div>
+        <div class="modal-footer">
+            <button class="btn-config" onclick="closeModal()">Hủy</button>
+            <button class="btn-primary" onclick="saveConfig()">Lưu & Kết nối</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. DANH SÁCH CHÂN ẢO ĐÃ KHỚP 100% VỚI BẢNG DATASTREAMS CỦA BẠN
+    // V0: flow_rate       | V1: pressure       | V2: vibration_a
+    // V3: vibration_b     | V4: leak_status    | V5: confidence
+    // V6: system_status   | V7: alert_message  | V8: valve_a_control
+    // V9: valve_a_state   | V10: auto_shutoff  | V11: valve_b_control
+    // V12: valve_b_state  | V13: pump_state    | V14: pump_control
+    // ==========================================
+    const ALL_PINS = [
+        "V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7",
+        "V8", "V9", "V10", "V11", "V12", "V13", "V14"
+    ];
+
+    // Bộ giải mã giá trị Enum (vì Blynk API trả về số 0, 1, 2... cho kiểu Enum)
+    // Bạn có thể chỉnh lại chữ bên phải nếu Enum trên Blynk của bạn đặt tên khác
+    const ENUM_MAP = {
+        leakStatus:  { "0": "NO LEAK", "1": "LEAK DETECTED", "2": "WARNING" },
+        systemStatus:{ "0": "NORMAL",  "1": "ALERT",         "2": "SHUTOFF" },
+        valveState:  { "0": "CLOSED",  "1": "OPEN" },
+        pumpState:   { "0": "CLOSED",  "1": "OPEN" }
+    };
+
+    let CONFIG = {
+        server: localStorage.getItem("blynk_server") || "sgp1.blynk.cloud",
+        token: localStorage.getItem("blynk_token") || "",
+        interval: parseInt(localStorage.getItem("blynk_interval")) || 2
+    };
+
+    let fetchTimer = null;
+
+    // ==========================================
+    // 2. HÀM CẬP NHẬT ĐỒNG HỒ GAUGE SVG
+    // ==========================================
+    function setGauge(elementId, value, min, max, color) {
+        const path = document.getElementById(elementId);
+        if (!path) return;
+        const arcLength = 251.2;
+        const clamped = Math.max(min, Math.min(max, Number(value) || 0));
+        const ratio = (clamped - min) / (max - min);
+        path.style.strokeDashoffset = arcLength * (1 - ratio);
+        if (color) path.style.stroke = color;
+    }
+
+    // ==========================================
+    // 3. KHỞI TẠO 2 BIỂU ĐỒ CHART.JS
+    // ==========================================
+    const commonChartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 300 },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+            legend: { labels: { color: '#94a3b8', font: { size: 11, family: 'Inter' } } }
+        },
+        scales: {
+            x: { ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+    };
+
+    const chart1 = new Chart(document.getElementById('chartFlowPressure'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                { label: 'Flow Rate (l/min)', data: [], borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.12)', fill: true, tension: 0.35, borderWidth: 2, pointRadius: 2 },
+                { label: 'Pressure (bar)', data: [], borderColor: '#06b6d4', backgroundColor: 'rgba(6, 182, 212, 0.12)', fill: true, tension: 0.35, borderWidth: 2, pointRadius: 2 }
+            ]
+        },
+        options: commonChartOptions
+    });
+
+    const chart2 = new Chart(document.getElementById('chartVibration'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                { label: 'Vibration A (RMS)', data: [], borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)', fill: true, tension: 0.35, borderWidth: 2, pointRadius: 2 },
+                { label: 'Vibration B (RMS)', data: [], borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.1)', fill: true, tension: 0.35, borderWidth: 2, pointRadius: 2 }
+            ]
+        },
+        options: commonChartOptions
+    });
+
+    function pushChartData(chart, label, val1, val2) {
+        const maxPoints = 20;
+        chart.data.labels.push(label);
+        chart.data.datasets[0].data.push(val1);
+        chart.data.datasets[1].data.push(val2);
+        if (chart.data.labels.length > maxPoints) {
+            chart.data.labels.shift();
+            chart.data.datasets[0].data.shift();
+            chart.data.datasets[1].data.shift();
+        }
+        chart.update();
+    }
+
+    // ==========================================
+    // 4. ĐỌC DỮ LIỆU TỪ BLYNK CLOUD
+    // ==========================================
+    function decodeEnum(mapObj, rawVal) {
+        if (rawVal === undefined || rawVal === null || rawVal === "") return "—";
+        const key = String(rawVal);
+        return mapObj[key] ? mapObj[key] : key.toUpperCase();
+    }
+
+    async function fetchBlynkData() {
+        if (!CONFIG.token) return;
+
+        const pinQuery = ALL_PINS.join("&");
+        const url = `https://${CONFIG.server}/external/api/get?token=${CONFIG.token}&${pinQuery}`;
+
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("API Error");
+            const data = await res.json();
+
+            // V0, V1, V2, V3, V5 (Double)
+            const flow = parseFloat(data.V0) || 0;
+            const pressure = parseFloat(data.V1) || 0;
+            const vibA = parseFloat(data.V2) || 0;
+            const vibB = parseFloat(data.V3) || 0;
+            const confidence = parseFloat(data.V5) || 0;
+
+            document.getElementById("val-flow").innerText = flow.toFixed(2);
+            setGauge("gauge-flow", flow, 0, 30, flow > 25 ? "#f43f5e" : "#10b981");
+
+            document.getElementById("val-pressure").innerText = pressure.toFixed(2);
+            setGauge("gauge-pressure", pressure, 0, 10, "#06b6d4");
+
+            document.getElementById("val-vibA").innerText = vibA.toFixed(2);
+            setGauge("gauge-vibA", vibA, 0, 1023, vibA > 700 ? "#f43f5e" : "#f59e0b");
+
+            document.getElementById("val-vibB").innerText = vibB.toFixed(2);
+            setGauge("gauge-vibB", vibB, 0, 1023, vibB > 700 ? "#f43f5e" : "#10b981");
+
+            document.getElementById("val-confidence").innerText = confidence.toFixed(0);
+            setGauge("gauge-confidence", confidence, 0, 100, confidence > 75 ? "#f43f5e" : "#6366f1");
+
+            // V4 (leak_status) & V6 (system_status)
+            const leakText = decodeEnum(ENUM_MAP.leakStatus, data.V4);
+            const sysText = decodeEnum(ENUM_MAP.systemStatus, data.V6);
+            updateStatusPill("val-leakStatus", leakText, leakText.includes("LEAK") && !leakText.includes("NO"));
+            updateStatusPill("val-sysStatus", sysText, sysText === "ALERT" || sysText === "SHUTOFF");
+
+            // V7 (alert_message)
+            const alertMsg = data.V7;
+            const banner = document.getElementById("alert-banner");
+            if (alertMsg && alertMsg !== "-" && alertMsg !== "—") {
+                document.getElementById("val-alertMsg").innerText = alertMsg;
+                banner.classList.remove("normal");
+            } else {
+                document.getElementById("val-alertMsg").innerText = "Hệ thống hoạt động ổn định — Không có cảnh báo";
+                banner.classList.add("normal");
+            }
+
+            // V9 (valve_a_state), V12 (valve_b_state), V13 (pump_state)
+            updateValveBadge("val-valveAState", decodeEnum(ENUM_MAP.valveState, data.V9));
+            updateValveBadge("val-valveBState", decodeEnum(ENUM_MAP.valveState, data.V12));
+            updateValveBadge("val-pumpState",   decodeEnum(ENUM_MAP.pumpState,  data.V13));
+
+            // V8 (valve_a_control), V10 (auto_shutoff), V11 (valve_b_control), V14 (pump_control)
+            document.getElementById("ctrl-valveA").checked      = (data.V8 == 1);
+            document.getElementById("ctrl-autoShutoff").checked = (data.V10 == 1);
+            document.getElementById("ctrl-valveB").checked      = (data.V11 == 1);
+            document.getElementById("ctrl-pump").checked        = (data.V14 == 1);
+
+            // Đẩy dữ liệu lên 2 biểu đồ
+            const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+            document.getElementById("last-update").innerText = now;
+            pushChartData(chart1, now, flow, pressure);
+            pushChartData(chart2, now, vibA, vibB);
+
+            checkHardwareStatus();
+        } catch (err) {
+            console.error("Lỗi fetch Blynk:", err);
+        }
+    }
+
+    function updateValveBadge(id, text) {
+        const el = document.getElementById(id);
+        el.innerText = text;
+        if (text === "OPEN" || text === "ON" || text === "RUNNING") {
+            el.className = "state-badge open";
+        } else {
+            el.className = "state-badge closed";
+        }
+    }
+
+    function updateStatusPill(id, text, isDanger) {
+        const el = document.getElementById(id);
+        el.innerText = text;
+        if (text === "—") {
+            el.className = "state-badge";
+        } else if (isDanger) {
+            el.className = "state-badge closed";
+        } else {
+            el.className = "state-badge open";
+        }
+    }
+
+    async function checkHardwareStatus() {
+        const url = `https://${CONFIG.server}/external/api/isHardwareConnected?token=${CONFIG.token}`;
+        try {
+            const res = await fetch(url);
+            const online = await res.json();
+            const pill = document.getElementById("device-status");
+            const txt = document.getElementById("status-text");
+            if (online) {
+                pill.className = "status-pill online";
+                txt.innerText = "Online";
+            } else {
+                pill.className = "status-pill offline";
+                txt.innerText = "Offline";
+            }
+        } catch (e) {}
+    }
+
+    // ==========================================
+    // 5. GỬI LỆNH ĐIỀU KHIỂN LÊN BLYNK
+    // ==========================================
+    async function sendControl(pin, checked) {
+        if (!CONFIG.token) {
+            alert("Vui lòng bấm 'Cấu hình Blynk' và nhập AuthToken trước!");
+            return;
+        }
+        const val = checked ? 1 : 0;
+        const url = `https://${CONFIG.server}/external/api/update?token=${CONFIG.token}&${pin}=${val}`;
+        try {
+            await fetch(url);
+        } catch (e) {
+            alert("Lỗi kết nối khi gửi lệnh điều khiển!");
+        }
+    }
+
+    // ==========================================
+    // 6. QUẢN LÝ MODAL CẤU HÌNH
+    // ==========================================
+    function openModal() {
+        document.getElementById("cfg-server").value = CONFIG.server;
+        document.getElementById("cfg-token").value = CONFIG.token;
+        document.getElementById("cfg-interval").value = CONFIG.interval;
+        document.getElementById("config-modal").classList.add("active");
+    }
+
+    function closeModal() {
+        document.getElementById("config-modal").classList.remove("active");
+    }
+
+    function saveConfig() {
+        CONFIG.server = document.getElementById("cfg-server").value.trim();
+        CONFIG.token = document.getElementById("cfg-token").value.trim();
+        CONFIG.interval = Math.max(1, parseInt(document.getElementById("cfg-interval").value) || 2);
+
+        localStorage.setItem("blynk_server", CONFIG.server);
+        localStorage.setItem("blynk_token", CONFIG.token);
+        localStorage.setItem("blynk_interval", CONFIG.interval);
+
+        closeModal();
+        startPolling();
+    }
+
+    function startPolling() {
+        if (fetchTimer) clearInterval(fetchTimer);
+        if (!CONFIG.token) {
+            openModal(); // Tự mở bảng nhập Token nếu chưa cấu hình
+            return;
+        }
+        fetchBlynkData();
+        fetchTimer = setInterval(fetchBlynkData, CONFIG.interval * 1000);
+    }
+
+    startPolling();
+</script>
+</body>
+</html>
