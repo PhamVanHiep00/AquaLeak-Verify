@@ -275,7 +275,7 @@
             <div class="brand-icon">💧</div>
             <div class="brand-title">
                 <h1>AquaLeak Verify</h1>
-                <span>Template ID: TMPL6GROcaFLw • Giám sát rò rỉ & điều khiển van</span>
+                <span id="template-id-display">Template ID: Chưa cấu hình • Giám sát rò rỉ & điều khiển van</span>
             </div>
         </div>
         <div class="header-actions">
@@ -503,6 +503,10 @@
     <div class="modal">
         <h2>⚙️ Kết nối Blynk Cloud</h2>
         <div class="form-group">
+            <label>Template ID</label>
+            <input type="text" id="cfg-template-id" placeholder="Nhập Template ID của Blynk">
+        </div>
+        <div class="form-group">
             <label>Blynk Server Region</label>
             <select id="cfg-server">
                 <option value="sgp1.blynk.cloud">sgp1.blynk.cloud (Singapore - Châu Á)</option>
@@ -550,6 +554,7 @@
     };
 
     let CONFIG = {
+        templateId: localStorage.getItem("blynk_template_id") || "",
         server: localStorage.getItem("blynk_server") || "sgp1.blynk.cloud",
         token: localStorage.getItem("blynk_token") || "",
         interval: parseInt(localStorage.getItem("blynk_interval")) || 2
@@ -766,6 +771,7 @@
     // 6. QUẢN LÝ MODAL CẤU HÌNH
     // ==========================================
     function openModal() {
+        document.getElementById("cfg-template-id").value = CONFIG.templateId;
         document.getElementById("cfg-server").value = CONFIG.server;
         document.getElementById("cfg-token").value = CONFIG.token;
         document.getElementById("cfg-interval").value = CONFIG.interval;
@@ -777,13 +783,18 @@
     }
 
     function saveConfig() {
+        CONFIG.templateId = document.getElementById("cfg-template-id").value.trim();
         CONFIG.server = document.getElementById("cfg-server").value.trim();
         CONFIG.token = document.getElementById("cfg-token").value.trim();
         CONFIG.interval = Math.max(1, parseInt(document.getElementById("cfg-interval").value) || 2);
 
+        localStorage.setItem("blynk_template_id", CONFIG.templateId);
         localStorage.setItem("blynk_server", CONFIG.server);
         localStorage.setItem("blynk_token", CONFIG.token);
         localStorage.setItem("blynk_interval", CONFIG.interval);
+
+        document.getElementById("template-id-display").innerText =
+            `Template ID: ${CONFIG.templateId || "Chưa cấu hình"} • Giám sát rò rỉ & điều khiển van`;
 
         closeModal();
         startPolling();
@@ -791,14 +802,16 @@
 
     function startPolling() {
         if (fetchTimer) clearInterval(fetchTimer);
-        if (!CONFIG.token) {
-            openModal(); // Tự mở bảng nhập Token nếu chưa cấu hình
+        if (!CONFIG.templateId || !CONFIG.token) {
+            openModal(); // Tự mở cấu hình nếu chưa nhập Template ID hoặc AuthToken
             return;
         }
         fetchBlynkData();
         fetchTimer = setInterval(fetchBlynkData, CONFIG.interval * 1000);
     }
 
+    document.getElementById("template-id-display").innerText =
+        `Template ID: ${CONFIG.templateId || "Chưa cấu hình"} • Giám sát rò rỉ & điều khiển van`;
     startPolling();
 </script>
 </body>
