@@ -345,7 +345,7 @@
             </div>
         </div>
 
-        <!-- V2: vibration_a (0 - 1023 RMS) -->
+        <!-- V2: vibration_a (0 - 3100 RMS) -->
         <div class="card col-3">
             <div class="card-header">
                 <span class="card-title">Vibration A</span>
@@ -360,10 +360,10 @@
                     <span class="gauge-val" id="val-vibA">0</span><span class="gauge-unit">RMS</span>
                 </div>
             </div>
-            <div class="gauge-limits"><span>0</span><span>1,023</span></div>
+            <div class="gauge-limits"><span>0</span><span>3,100</span></div>
         </div>
 
-        <!-- V3: vibration_b (0 - 1023 RMS) -->
+        <!-- V3: vibration_b (0 - 3100 RMS) -->
         <div class="card col-3">
             <div class="card-header">
                 <span class="card-title">Vibration B</span>
@@ -378,7 +378,7 @@
                     <span class="gauge-val" id="val-vibB">0</span><span class="gauge-unit">RMS</span>
                 </div>
             </div>
-            <div class="gauge-limits"><span>0</span><span>1,023</span></div>
+            <div class="gauge-limits"><span>0</span><span>3,100</span></div>
         </div>
 
         <!-- Chart 2 -->
@@ -544,8 +544,6 @@
         "V8", "V9", "V10", "V11", "V12", "V13", "V14"
     ];
 
-    // Bộ giải mã giá trị Enum (vì Blynk API trả về số 0, 1, 2... cho kiểu Enum)
-    // Bạn có thể chỉnh lại chữ bên phải nếu Enum trên Blynk của bạn đặt tên khác
     const ENUM_MAP = {
         leakStatus:  { "0": "NO LEAK", "1": "LEAK DETECTED", "2": "WARNING" },
         systemStatus:{ "0": "NORMAL",  "1": "ALERT",         "2": "SHUTOFF" },
@@ -649,7 +647,6 @@
             if (!res.ok) throw new Error("API Error");
             const data = await res.json();
 
-            // V0, V1, V2, V3, V5 (Double)
             const flow = parseFloat(data.V0) || 0;
             const pressure = parseFloat(data.V1) || 0;
             const vibA = parseFloat(data.V2) || 0;
@@ -663,21 +660,19 @@
             setGauge("gauge-pressure", pressure, 0, 10, "#06b6d4");
 
             document.getElementById("val-vibA").innerText = vibA.toFixed(2);
-            setGauge("gauge-vibA", vibA, 0, 1023, vibA > 700 ? "#f43f5e" : "#f59e0b");
+            setGauge("gauge-vibA", vibA, 0, 3100, vibA > 700 ? "#f43f5e" : "#f59e0b");
 
             document.getElementById("val-vibB").innerText = vibB.toFixed(2);
-            setGauge("gauge-vibB", vibB, 0, 1023, vibB > 700 ? "#f43f5e" : "#10b981");
+            setGauge("gauge-vibB", vibB, 0, 3100, vibB > 700 ? "#f43f5e" : "#10b981");
 
             document.getElementById("val-confidence").innerText = confidence.toFixed(0);
             setGauge("gauge-confidence", confidence, 0, 100, confidence > 75 ? "#f43f5e" : "#6366f1");
 
-            // V4 (leak_status) & V6 (system_status)
             const leakText = decodeEnum(ENUM_MAP.leakStatus, data.V4);
             const sysText = decodeEnum(ENUM_MAP.systemStatus, data.V6);
             updateStatusPill("val-leakStatus", leakText, leakText.includes("LEAK") && !leakText.includes("NO"));
             updateStatusPill("val-sysStatus", sysText, sysText === "ALERT" || sysText === "SHUTOFF");
 
-            // V7 (alert_message)
             const alertMsg = data.V7;
             const banner = document.getElementById("alert-banner");
             if (alertMsg && alertMsg !== "-" && alertMsg !== "—") {
@@ -688,18 +683,15 @@
                 banner.classList.add("normal");
             }
 
-            // V9 (valve_a_state), V12 (valve_b_state), V13 (pump_state)
             updateValveBadge("val-valveAState", decodeEnum(ENUM_MAP.valveState, data.V9));
             updateValveBadge("val-valveBState", decodeEnum(ENUM_MAP.valveState, data.V12));
             updateValveBadge("val-pumpState",   decodeEnum(ENUM_MAP.pumpState,  data.V13));
 
-            // V8 (valve_a_control), V10 (auto_shutoff), V11 (valve_b_control), V14 (pump_control)
             document.getElementById("ctrl-valveA").checked      = (data.V8 == 1);
             document.getElementById("ctrl-autoShutoff").checked = (data.V10 == 1);
             document.getElementById("ctrl-valveB").checked      = (data.V11 == 1);
             document.getElementById("ctrl-pump").checked        = (data.V14 == 1);
 
-            // Đẩy dữ liệu lên 2 biểu đồ
             const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
             document.getElementById("last-update").innerText = now;
             pushChartData(chart1, now, flow, pressure);
@@ -803,7 +795,7 @@
     function startPolling() {
         if (fetchTimer) clearInterval(fetchTimer);
         if (!CONFIG.templateId || !CONFIG.token) {
-            openModal(); // Tự mở cấu hình nếu chưa nhập Template ID hoặc AuthToken
+            openModal();
             return;
         }
         fetchBlynkData();
