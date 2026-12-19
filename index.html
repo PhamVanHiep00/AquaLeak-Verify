@@ -545,10 +545,10 @@
     ];
 
     const ENUM_MAP = {
-        leakStatus:  { "0": "NO LEAK", "1": "LEAK DETECTED", "2": "WARNING" },
-        systemStatus:{ "0": "NORMAL",  "1": "ALERT",         "2": "SHUTOFF" },
-        valveState:  { "0": "CLOSED",  "1": "OPEN" },
-        pumpState:   { "0": "CLOSED",  "1": "OPEN" }
+        leakStatus:  { "0": "NORMAL",       "1": "LEAK A",       "2": "LEAK B", "3": "UNCERTAIN" },
+        systemStatus:{ "0": "INITIALIZING", "1": "MONITORING", "2": "ALARM",  "3": "SENSOR ERROR" },
+        valveState:  { "0": "CLOSED",       "1": "OPEN" },
+        pumpState:   { "0": "CLOSED",       "1": "OPEN" }
     };
 
     let CONFIG = {
@@ -670,8 +670,8 @@
 
             const leakText = decodeEnum(ENUM_MAP.leakStatus, data.V4);
             const sysText = decodeEnum(ENUM_MAP.systemStatus, data.V6);
-            updateStatusPill("val-leakStatus", leakText, leakText.includes("LEAK") && !leakText.includes("NO"));
-            updateStatusPill("val-sysStatus", sysText, sysText === "ALERT" || sysText === "SHUTOFF");
+            updateStatusPill("val-leakStatus", leakText, leakText === "LEAK A" || leakText === "LEAK B" || leakText === "UNCERTAIN");
+            updateStatusPill("val-sysStatus", sysText, sysText === "ALARM" || sysText === "SENSOR ERROR");
 
             const alertMsg = data.V7;
             const banner = document.getElementById("alert-banner");
@@ -808,3 +808,4 @@
 </script>
 </body>
 </html>
+
