@@ -461,11 +461,11 @@
             </div>
         </div>
 
-        <!-- V10, V13, V14: Auto Shutoff & Pump -->
+        <!-- V10, V13, V14, V15: Auto Shutoff, Pump & Switch Test -->
         <div class="card col-4">
             <div class="card-header">
-                <span class="card-title">Bơm & Bảo vệ tự động</span>
-                <span class="pin-tag">V10 • V13 • V14</span>
+                <span class="card-title">Bơm, Bảo vệ & Kiểm thử</span>
+                <span class="pin-tag">V10 • V13 • V14 • V15</span>
             </div>
 
             <div class="control-row">
@@ -493,6 +493,17 @@
             <div class="control-row">
                 <span style="font-size: 13px; color: var(--text-secondary);">Pump State (V13)</span>
                 <span id="val-pumpState" class="state-badge closed">CLOSED</span>
+            </div>
+
+            <div class="control-row" style="margin-top: 8px;">
+                <div>
+                    <div style="font-weight: 600; font-size: 14px;">Switch Test (V15)</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Bật/Tắt công tắc kiểm thử</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="ctrl-switchTest" onchange="sendControl('V15', this.checked)">
+                    <span class="slider"></span>
+                </label>
             </div>
         </div>
     </div>
@@ -538,17 +549,18 @@
     // V6: system_status   | V7: alert_message  | V8: valve_a_control
     // V9: valve_a_state   | V10: auto_shutoff  | V11: valve_b_control
     // V12: valve_b_state  | V13: pump_state    | V14: pump_control
+    // V15: switch_test
     // ==========================================
     const ALL_PINS = [
         "V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7",
-        "V8", "V9", "V10", "V11", "V12", "V13", "V14"
+        "V8", "V9", "V10", "V11", "V12", "V13", "V14", "V15"
     ];
 
     const ENUM_MAP = {
-        leakStatus:  { "0": "NORMAL",       "1": "LEAK A",       "2": "LEAK B", "3": "UNCERTAIN" },
-        systemStatus:{ "0": "INITIALIZING", "1": "MONITORING", "2": "ALARM",  "3": "SENSOR ERROR" },
-        valveState:  { "0": "CLOSED",       "1": "OPEN" },
-        pumpState:   { "0": "CLOSED",       "1": "OPEN" }
+        leakStatus:  { "0": "NO LEAK", "1": "LEAK DETECTED", "2": "WARNING" },
+        systemStatus:{ "0": "NORMAL",  "1": "ALERT",         "2": "SHUTOFF" },
+        valveState:  { "0": "CLOSED",  "1": "OPEN" },
+        pumpState:   { "0": "CLOSED",  "1": "OPEN" }
     };
 
     let CONFIG = {
@@ -670,8 +682,8 @@
 
             const leakText = decodeEnum(ENUM_MAP.leakStatus, data.V4);
             const sysText = decodeEnum(ENUM_MAP.systemStatus, data.V6);
-            updateStatusPill("val-leakStatus", leakText, leakText === "LEAK A" || leakText === "LEAK B" || leakText === "UNCERTAIN");
-            updateStatusPill("val-sysStatus", sysText, sysText === "ALARM" || sysText === "SENSOR ERROR");
+            updateStatusPill("val-leakStatus", leakText, leakText.includes("LEAK") && !leakText.includes("NO"));
+            updateStatusPill("val-sysStatus", sysText, sysText === "ALERT" || sysText === "SHUTOFF");
 
             const alertMsg = data.V7;
             const banner = document.getElementById("alert-banner");
@@ -691,6 +703,7 @@
             document.getElementById("ctrl-autoShutoff").checked = (data.V10 == 1);
             document.getElementById("ctrl-valveB").checked      = (data.V11 == 1);
             document.getElementById("ctrl-pump").checked        = (data.V14 == 1);
+            document.getElementById("ctrl-switchTest").checked  = (data.V15 == 1);
 
             const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
             document.getElementById("last-update").innerText = now;
@@ -808,4 +821,3 @@
 </script>
 </body>
 </html>
-
